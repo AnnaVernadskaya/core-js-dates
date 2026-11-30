@@ -180,8 +180,20 @@ function formatDate(date) {
  * 12, 2023 => 10
  * 1, 2024 => 8
  */
-function getCountWeekendsInMonth(/* month, year */) {
-  throw new Error('Not implemented');
+function getCountWeekendsInMonth(month, year) {
+  const daysInMonth = new Date(year, month, 0).getDate();
+  let weekendsCount = 0;
+
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    const currentDate = new Date(year, month - 1, day);
+    const dayOfWeek = currentDate.getDay();
+
+    if (dayOfWeek === 0 || dayOfWeek === 6) {
+      weekendsCount += 1;
+    }
+  }
+
+  return weekendsCount;
 }
 
 /**
@@ -197,8 +209,23 @@ function getCountWeekendsInMonth(/* month, year */) {
  * Date(2024, 0, 31) => 5
  * Date(2024, 1, 23) => 8
  */
-function getWeekNumberByDate(/* date */) {
-  throw new Error('Not implemented');
+function getWeekNumberByDate(date) {
+  const current = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const dayOfWeek = (current.getDay() + 6) % 7;
+
+  current.setDate(current.getDate() - dayOfWeek + 3);
+
+  const isoYear = current.getFullYear();
+  const firstThursday = new Date(isoYear, 0, 1);
+
+  while (firstThursday.getDay() !== 4) {
+    firstThursday.setDate(firstThursday.getDate() + 1);
+  }
+
+  const msInDay = 1000 * 60 * 60 * 24;
+  const diffDays = Math.round((current - firstThursday) / msInDay);
+
+  return Math.floor(diffDays / 7) + 1;
 }
 
 /**
@@ -212,8 +239,15 @@ function getWeekNumberByDate(/* date */) {
  * Date(2024, 0, 13) => Date(2024, 8, 13)
  * Date(2023, 1, 1) => Date(2023, 9, 13)
  */
-function getNextFridayThe13th(/* date */) {
-  throw new Error('Not implemented');
+function getNextFridayThe13th(date) {
+  const result = new Date(date);
+  result.setDate(result.getDate() + 1);
+
+  while (result.getDate() !== 13 || result.getDay() !== 5) {
+    result.setDate(result.getDate() + 1);
+  }
+
+  return result;
 }
 
 /**
@@ -260,8 +294,41 @@ function getQuarter(date) {
  * { start: '01-01-2024', end: '15-01-2024' }, 1, 3 => ['01-01-2024', '05-01-2024', '09-01-2024', '13-01-2024']
  * { start: '01-01-2024', end: '10-01-2024' }, 1, 1 => ['01-01-2024', '03-01-2024', '05-01-2024', '07-01-2024', '09-01-2024']
  */
-function getWorkSchedule(/* period, countWorkDays, countOffDays */) {
-  throw new Error('Not implemented');
+function getWorkSchedule(period, countWorkDays, countOffDays) {
+  const [startDay, startMonth, startYear] = period.start.split('-').map(Number);
+  const [endDay, endMonth, endYear] = period.end.split('-').map(Number);
+
+  const current = new Date(startYear, startMonth - 1, startDay);
+  const end = new Date(endYear, endMonth - 1, endDay);
+  const schedule = [];
+
+  let workLeft = countWorkDays;
+  let offLeft = 0;
+
+  while (current <= end) {
+    if (workLeft > 0) {
+      const dd = String(current.getDate()).padStart(2, '0');
+      const mm = String(current.getMonth() + 1).padStart(2, '0');
+      const yyyy = current.getFullYear();
+
+      schedule.push(`${dd}-${mm}-${yyyy}`);
+      workLeft -= 1;
+
+      if (workLeft === 0) {
+        offLeft = countOffDays;
+      }
+    } else if (offLeft > 0) {
+      offLeft -= 1;
+
+      if (offLeft === 0) {
+        workLeft = countWorkDays;
+      }
+    }
+
+    current.setDate(current.getDate() + 1);
+  }
+
+  return schedule;
 }
 
 /**
